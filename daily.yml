@@ -1,0 +1,26 @@
+name: Daily Video
+on:
+  schedule:
+    - cron: "0 3 * * *"   # 8:00 AM Pakistan
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  video:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-noto-core libfribidi0
+          pip install edge-tts Pillow
+      - run: python make_video.py
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="daily-$(TZ=Asia/Karachi date +%F)"
+          gh release create "$TAG" video.mp4 --title "$TAG" --notes "Daily video" \
+            || gh release upload "$TAG" video.mp4 --clobber
